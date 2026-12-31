@@ -8,7 +8,7 @@ Built solo for the Alumnx AI Labs **FDE Talent Hunt** (29 Dec 2026 – 3 Jan 202
 
 | | |
 |---|---|
-| **Live app** | _link added after deployment_ · chat at `/` · admin dashboard at `/admin` |
+| **Live app** | **https://alumnx-assistant-oriu.onrender.com** · admin dashboard at [`/admin`](https://alumnx-assistant-oriu.onrender.com/admin) (free hosting: the first visit after a quiet spell can take ~50 s to wake up) |
 | **Architecture** | [`architecture.png`](architecture.png) · full design rationale in [`Alumnx_FDE_Talent_Hunt_Design.pdf`](Alumnx_FDE_Talent_Hunt_Design.pdf) |
 | **Evaluation** | [`eval/results.md`](eval/results.md): **30 / 30** questions correct |
 | **Video** | _link added after recording_ |
