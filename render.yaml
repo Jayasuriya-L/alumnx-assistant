@@ -1,0 +1,51 @@
+# Render blueprint: one web service, no database (we use Supabase).
+#
+# To deploy:
+#   1. Push this repository to GitHub (public).
+#   2. On Render, New → Blueprint → paste this repo URL.
+#   3. On the service's "Environment" tab, paste the values of every variable listed below.
+#      Nothing in this file is secret, so the file is safe to commit.
+#   4. Knowledge Base: if DATABASE_URL points at the same Supabase database used locally, it is already
+#      ingested and nothing more is needed. For a fresh database, run once from the Render Shell:
+#      python ingest.py
+#   5. The free plan sleeps after 15 idle minutes (the first visit then takes ~30-60 s). A free uptime
+#      monitor that opens /health every 10 minutes keeps it awake during the evaluation.
+services:
+  - type: web
+    name: alumnx-assistant
+    runtime: python
+    plan: free
+    region: singapore              # match the Supabase project region (lowest latency)
+    autoDeploy: true               # deploy every push to the main branch
+    buildCommand: pip install -r requirements.txt
+    # --proxy-headers + --forwarded-allow-ips: so FastAPI trusts the X-Forwarded-* headers Render sets,
+    # and request.client.host (used by the rate limiters) sees the real client IP, not Render's.
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.10.11"           # the exact version the app was built and tested with
+      - key: COOKIE_SECURE         # Render serves https: the login cookies must be https-only
+        value: "1"
+      # --- secrets: set these in Render's dashboard, never commit values here ---
+      - key: GEMINI_FDE_TALENT_HUNT_KEY
+        sync: false
+      - key: GEMINI_BASE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: JOBS_MCP_URL
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      # --- optional knobs, left on defaults if unset ---
+      - key: BUDGET_CAP_INR
+        value: "45"
+      - key: DAILY_MESSAGE_LIMIT
+        value: "40"
+      - key: RESUME_DAILY_LIMIT
+        value: "5"

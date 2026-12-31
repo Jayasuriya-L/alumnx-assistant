@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Analytics · Alumnx AI Labs Assistant</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+
+  <!-- ===================== ADMIN LOGIN (separate from the chat login) ===================== -->
+  <section id="login" class="login hidden">
+    <form id="login-form" class="login-card">
+      <h1>Admin dashboard</h1>
+      <p class="muted">Sign in with the admin account. This is separate from the chat login.</p>
+      <label>Username
+        <input id="login-user" autocomplete="username" required maxlength="100" autocapitalize="none" spellcheck="false">
+      </label>
+      <label>Password
+        <input id="login-pass" type="password" autocomplete="current-password" required maxlength="200">
+      </label>
+      <p id="login-error" class="login-error" role="alert"></p>
+      <button id="login-submit" type="submit" class="btn">Sign in</button>
+    </form>
+  </section>
+
+  <p id="disabled" class="disabled hidden">The admin dashboard is not configured on this server.</p>
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <div id="dash" class="dash hidden">
+    <header class="top">
+      <div>
+        <h1>Analytics</h1>
+        <div id="status" class="muted" role="status"></div>
+      </div>
+      <div class="top-actions">
+        <div class="seg" role="group" aria-label="Date range">
+          <button type="button" data-period="7d" class="active">Last 7 days</button>
+          <button type="button" data-period="30d">Last 30 days</button>
+          <button type="button" data-period="all">All time</button>
+        </div>
+        <button type="button" id="refresh" class="btn-ghost">Refresh</button>
+        <a class="btn-ghost" href="/" title="Open the chat">Open chat</a>
+        <button type="button" id="logout" class="btn-ghost">Log out</button>
+      </div>
+    </header>
+
+    <section class="kpis" aria-label="Key numbers">
+      <div class="kpi"><div class="kpi-label">Conversations</div><div class="kpi-value" id="k-conv">–</div><div class="kpi-sub" id="k-conv-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-label">Queries</div><div class="kpi-value" id="k-queries">–</div><div class="kpi-sub" id="k-queries-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-label">Tokens used</div><div class="kpi-value" id="k-tokens">–</div><div class="kpi-sub" id="k-tokens-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-label">Total cost</div><div class="kpi-value" id="k-cost">–</div><div class="kpi-sub" id="k-cost-sub">&nbsp;</div></div>
+    </section>
+
+    <main class="grid">
+      <section class="card span-7" id="c-types">
+        <header><h2>Question types</h2><button type="button" class="link" data-toggle="c-types">Table</button></header>
+        <p class="muted sub">What users asked about (set by the router agent)</p>
+        <div class="chart-wrap h-220"><canvas id="ch-types" aria-label="Question types bar chart"></canvas></div>
+        <div class="table-wrap"><table id="tb-types"></table></div>
+      </section>
+
+      <section class="card span-5" id="c-sent">
+        <header><h2>Overall sentiment</h2><button type="button" class="link" data-toggle="c-sent">Table</button></header>
+        <p class="muted sub">One verdict per conversation. A button press always wins over the AI's guess.</p>
+        <div class="donut-row">
+          <div class="chart-wrap donut"><canvas id="ch-sent" aria-label="Overall sentiment donut chart"></canvas></div>
+          <ul id="lg-sent" class="legend"></ul>
+        </div>
+        <div class="table-wrap"><table id="tb-sent"></table></div>
+      </section>
+
+      <section class="card span-7" id="c-src">
+        <header><h2>Human-provided vs AI-evaluated</h2><button type="button" class="link" data-toggle="c-src">Table</button></header>
+        <p class="muted sub" id="src-line"></p>
+        <ul class="legend inline" id="lg-src"></ul>
+        <div class="chart-wrap h-220"><canvas id="ch-src" aria-label="Sentiment by feedback source, grouped bar chart"></canvas></div>
+        <div class="table-wrap"><table id="tb-src"></table></div>
+      </section>
+
+      <section class="card span-5" id="c-steps">
+        <header><h2>Cost by step</h2><button type="button" class="link" data-toggle="c-steps">Table</button></header>
+        <p class="muted sub">Every Gemini call is logged with its real tokens and price</p>
+        <div class="chart-wrap h-220"><canvas id="ch-steps" aria-label="Cost per pipeline step bar chart"></canvas></div>
+        <div class="table-wrap"><table id="tb-steps"></table></div>
+      </section>
+
+      <section class="card span-6" id="c-tokens">
+        <header><h2>Tokens per day</h2><button type="button" class="link" data-toggle="c-tokens">Table</button></header>
+        <p class="muted sub">Input + output tokens, by Indian date</p>
+        <div class="chart-wrap h-200"><canvas id="ch-tokens" aria-label="Tokens per day line chart"></canvas></div>
+        <div class="table-wrap"><table id="tb-tokens"></table></div>
+      </section>
+
+      <section class="card span-6" id="c-cost">
+        <header><h2>Cost per day (₹)</h2><button type="button" class="link" data-toggle="c-cost">Table</button></header>
+        <p class="muted sub">Actual cost from the dated price table</p>
+        <div class="chart-wrap h-200"><canvas id="ch-cost" aria-label="Cost per day line chart"></canvas></div>
+        <div class="table-wrap"><table id="tb-cost"></table></div>
+      </section>
+
+      <section class="card span-12" id="c-convs">
+        <header><h2>Recent conversations</h2><span class="muted" id="conv-count"></span></header>
+        <div class="scroll-x">
+          <table class="data" id="conv-table">
+            <thead><tr>
+              <th>Last active</th><th>User</th><th>Conversation</th><th class="num">Queries</th>
+              <th>Sentiment</th><th>Source</th><th class="num">Tokens in</th><th class="num">Tokens out</th><th class="num">Cost</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted sub">Click a row for the step-by-step tokens and cost, and the sentiment reason.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- conversation detail -->
+  <div id="drawer-scrim" class="scrim hidden"></div>
+  <aside id="drawer" class="drawer hidden" aria-label="Conversation detail">
+    <header><h2 id="d-title"></h2><button type="button" id="d-close" class="btn-ghost">Close</button></header>
+    <div id="d-body"></div>
+  </aside>
+
+  <script src="/static/vendor/chart.umd.js"></script>
+  <script src="/static/admin.js" defer></script>
+</body>
+</html>

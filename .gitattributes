@@ -1,0 +1,10 @@
+# Text files: let Git normalise line endings (LF in the repository).
+* text=auto
+
+# Binary files: never touch their bytes (line-ending conversion would corrupt them).
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.docx binary
+*.ico  binary

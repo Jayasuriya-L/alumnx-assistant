@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alumnx AI Labs Assistant</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- ===================== LOGIN / CREATE ACCOUNT ===================== -->
+  <section id="auth" class="auth hidden">
+    <div class="auth-card">
+      <svg class="auth-logo" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="20" fill="#6D28D9"/>
+        <path fill="#fff" fill-rule="evenodd" d="M20 8 31 31h-5.5l-2.3-5.5h-6.4L14.5 31H9zm0 7.5L18.2 21h3.6z"/>
+      </svg>
+      <h1>Alumnx AI Labs Assistant</h1>
+      <p class="auth-sub">Ask about programs, fees and careers, or upload your resume to find matching jobs.</p>
+
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-login" class="tab active" role="tab">Log in</button>
+        <button type="button" id="tab-register" class="tab" role="tab">Create account</button>
+      </div>
+
+      <form id="auth-form">
+        <label>Username
+          <input id="auth-username" name="username" autocomplete="username" required minlength="3" maxlength="30"
+                 placeholder="e.g. priya.s" autocapitalize="none" spellcheck="false">
+        </label>
+        <label>Password
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" required
+                 minlength="8" maxlength="128" placeholder="At least 8 characters">
+        </label>
+        <p id="auth-error" class="auth-error" role="alert"></p>
+        <button id="auth-submit" class="btn-primary" type="submit">Log in</button>
+      </form>
+      <p class="auth-note">Demo app. Please don't reuse a password from another site.</p>
+    </div>
+  </section>
+
+  <!-- ===================== CHAT APP ===================== -->
+  <div id="app" class="app hidden">
+
+    <aside id="sidebar" class="sidebar">
+      <div class="side-header">
+        <div class="side-user"><span class="avatar-sm" id="user-initial"></span><span id="user-name"></span></div>
+        <button id="logout-btn" class="icon-btn dark" title="Log out" aria-label="Log out">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+      <button id="new-chat-btn" class="new-chat" type="button">+ New chat</button>
+      <ul id="conv-list" class="conv-list"></ul>
+    </aside>
+    <div id="scrim" class="scrim hidden"></div>
+
+    <main class="chat">
+      <header class="chat-header">
+        <button id="menu-btn" class="icon-btn menu-btn" type="button" aria-label="Chats">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <svg class="avatar" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="20" fill="#fff"/>
+          <path fill="#6D28D9" fill-rule="evenodd" d="M20 8 31 31h-5.5l-2.3-5.5h-6.4L14.5 31H9zm0 7.5L18.2 21h3.6z"/>
+        </svg>
+        <div class="chat-title">
+          <div class="name">Alumnx AI Labs Assistant</div>
+          <div class="status">online</div>
+        </div>
+        <button id="usage-pill" class="usage-pill hidden" type="button" title="Tokens and cost for this conversation"></button>
+      </header>
+      <div id="usage-pop" class="usage-pop hidden"></div>
+
+      <div id="messages" class="messages" aria-live="polite"></div>
+
+      <form id="composer" class="composer" autocomplete="off">
+        <div class="composer-field">
+          <textarea id="input" rows="1" maxlength="1000" placeholder="Type a message" aria-label="Type a message"></textarea>
+          <button type="button" id="attach-btn" class="icon-btn dark" title="Attach your resume" aria-label="Attach resume">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+        </div>
+        <button id="send-btn" class="send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg>
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <!-- The paperclip opens this picker directly, like WhatsApp. -->
+  <input type="file" id="file-input" class="hidden" tabindex="-1" aria-hidden="true"
+         accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

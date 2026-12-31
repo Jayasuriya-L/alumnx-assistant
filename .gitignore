@@ -1,0 +1,28 @@
+# --- Secrets: NEVER commit these (security rule #1) ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Uploaded resumes must never be stored or committed (security rule #5) ---
+uploads/
+tmp/
+*.log
+
+# --- Personal working notes for the coding assistant (kept locally, not part of the project) ---
+CLAUDE.md
+.claude/
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
