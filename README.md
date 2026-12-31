@@ -263,7 +263,7 @@ to the exact step that caused it.
 ### Step 1: get the code
 
 ```bash
-git clone <this-repo-url> alumnx-assistant
+git clone https://github.com/Jayasuriya-L/alumnx-assistant.git
 cd alumnx-assistant
 ```
 
