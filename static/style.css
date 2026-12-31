@@ -50,6 +50,9 @@ button { font: inherit; }
 }
 .btn-primary:disabled { opacity: .6; cursor: default; }
 .auth-note { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0 0; }
+.auth-admin { text-align: center; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.auth-admin a { color: var(--wa-send); font-weight: 600; text-decoration: none; }
+.auth-admin a:hover { text-decoration: underline; }
 
 /* ---------- layout ---------- */
 .app {

@@ -48,6 +48,9 @@ button { font: inherit; }
   cursor: pointer;
 }
 .btn:disabled { opacity: .6; }
+.back-link { text-align: center; margin: 14px 0 0 !important; font-size: 13px; }
+.back-link a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.back-link a:hover { text-decoration: underline; }
 .disabled { text-align: center; margin-top: 20vh; color: var(--ink2); }
 
 /* page */
