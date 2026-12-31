@@ -72,12 +72,24 @@ def normalize_username(raw: str) -> str | None:
     return name if USERNAME_RE.match(name) else None
 
 
-def validate_password(password: str) -> str | None:
+# The passwords attackers try first (NIST advice: block known-bad passwords rather than forcing symbols).
+_COMMON_PASSWORDS = frozenset("""
+password password1 password123 12345678 123456789 1234567890 11111111 00000000 qwertyui qwerty123
+iloveyou admin123 welcome1 abcd1234 abc12345 letmein1 football baseball sunshine1 princess
+""".split())
+
+
+def validate_password(password: str, username: str | None = None) -> str | None:
     """Return an error message, or None if the password is acceptable."""
     if len(password) < PASSWORD_MIN:
         return f"Password must be at least {PASSWORD_MIN} characters."
     if len(password) > PASSWORD_MAX:
         return f"Password must be at most {PASSWORD_MAX} characters."
+    lowered = password.lower()
+    if lowered in _COMMON_PASSWORDS or len(set(password)) < 3:
+        return "That password is too easy to guess. Please choose a less common one."
+    if username and username.lower() in lowered:
+        return "Your password must not contain your username."
     return None
 
 

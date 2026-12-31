@@ -42,6 +42,8 @@ _login_failures = auth.RateLimiter(max_events=5, window_s=300)
 # could be dodged. This second limit counts failures per ACCOUNT only, which cannot be faked.
 _account_failures = auth.RateLimiter(max_events=10, window_s=900)
 _signups = auth.RateLimiter(max_events=5, window_s=3600)
+# All networks together: faked IPs cannot mass-create accounts to drain the shared Gemini credit.
+_signups_total = auth.RateLimiter(max_events=30, window_s=3600)
 
 STEP_ORDER = admin.STEP_ORDER      # order in which pipeline steps are listed in the token/cost breakdown
 
@@ -64,28 +66,40 @@ app.include_router(admin.router)         # /api/admin/*: separate admin login + 
 # ---------------------------------------------------------------------------------------------
 # Cross-cutting: security headers and friendly errors
 # ---------------------------------------------------------------------------------------------
+def _harden(response: Response, path: str) -> Response:
+    """Security headers on EVERY response (also the early 411/413 replies)."""
+    h = response.headers
+    h["X-Content-Type-Options"] = "nosniff"                 # the browser may not guess a different file type
+    h["X-Frame-Options"] = "DENY"                           # the app cannot be framed (click-jacking)
+    h["Referrer-Policy"] = "same-origin"
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    h["Cross-Origin-Opener-Policy"] = "same-origin"
+    # Only our own scripts, styles and images may load (Chart.js is self-hosted); no plugins, no foreign forms.
+    h["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+        "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    )
+    if path.startswith("/api/"):
+        h["Cache-Control"] = "no-store"                      # chats and session state are never cached
+    if get_settings().cookie_secure:                        # deployed over https: browsers must stay on https
+        h["Strict-Transport-Security"] = "max-age=31536000"
+    return response
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    path = request.url.path
     # Refuse oversized uploads up front, so a huge body is never read into memory or spooled to disk.
     if request.method in ("POST", "PUT", "PATCH"):
-        limit = MAX_BODY_RESUME if request.url.path == "/api/resume" else MAX_BODY_DEFAULT
+        limit = MAX_BODY_RESUME if path == "/api/resume" else MAX_BODY_DEFAULT
         declared = request.headers.get("content-length", "")
         if request.headers.get("transfer-encoding") or (declared and not declared.isdigit()):
-            return JSONResponse({"detail": "Please send a valid request."}, status_code=411)   # size unknown up front
+            return _harden(JSONResponse({"detail": "Please send a valid request."}, status_code=411), path)
         if declared and int(declared) > limit:
             msg = ("That file is too large. Please upload a resume under 5 MB."
-                   if request.url.path == "/api/resume" else "That request is too large.")
-            return JSONResponse({"detail": msg}, status_code=413)
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "same-origin"
-    # Only our own scripts/styles/images may load. (Chart.js for the dashboard is served locally too.)
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-        "script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
-    )
-    return response
+                   if path == "/api/resume" else "That request is too large.")
+            return _harden(JSONResponse({"detail": msg}, status_code=413), path)
+    return _harden(await call_next(request), path)
 
 
 @app.exception_handler(RequestValidationError)
@@ -132,12 +146,13 @@ def _start_login(response: Response, user: db.User) -> None:
 @app.post("/api/auth/register")
 def register(body: Credentials, request: Request, response: Response) -> dict[str, Any]:
     ip = _client_ip(request)
-    if _signups.blocked(ip):
-        raise HTTPException(429, "Too many accounts created from this network. Please try again later.")
+    if _signups.blocked(ip) or _signups_total.blocked("all"):
+        log.warning("signup blocked (rate limit) | ip=%s", ip)
+        raise HTTPException(429, "Too many accounts created recently. Please try again later.")
     username = auth.normalize_username(body.username)
     if username is None:
         raise HTTPException(422, "Username must be 3-30 characters: letters, numbers, dot, dash or underscore.")
-    problem = auth.validate_password(body.password)
+    problem = auth.validate_password(body.password, username)
     if problem:
         raise HTTPException(422, problem)
     with db.session_scope() as s:
@@ -146,6 +161,8 @@ def register(body: Credentials, request: Request, response: Response) -> dict[st
         user = db.User(username=username, password_hash=auth.hash_password(body.password))
         s.add(user)
     _signups.hit(ip)
+    _signups_total.hit("all")
+    log.info("account created | user=%s ip=%s", username, ip)
     _start_login(response, user)
     return {"username": user.username}
 
@@ -155,6 +172,7 @@ def login(body: Credentials, request: Request, response: Response) -> dict[str, 
     username = auth.normalize_username(body.username) or ""
     key = f"{_client_ip(request)}|{username}"
     if _login_failures.blocked(key) or (username and _account_failures.blocked(username)):
+        log.warning("login locked | user=%s ip=%s", username or "-", _client_ip(request))
         raise HTTPException(429, "Too many failed attempts. Please wait a few minutes and try again.")
     with db.session_scope() as s:
         user = s.scalar(select(db.User).where(db.User.username == username)) if username else None
@@ -163,6 +181,7 @@ def login(body: Credentials, request: Request, response: Response) -> dict[str, 
         _login_failures.hit(key)
         if username:
             _account_failures.hit(username)
+        log.warning("login failed | user=%s ip=%s", username or "-", _client_ip(request))   # never the password
         raise HTTPException(401, "Incorrect username or password.")   # same message for both cases
     _start_login(response, user)
     return {"username": user.username}

@@ -97,13 +97,16 @@ def admin_login(body: AdminCredentials, request: Request, response: Response) ->
         raise HTTPException(404, "Not found.")
     ip = request.client.host if request.client else "unknown"
     if _login_failures.blocked(ip) or _total_failures.blocked("admin"):
+        log.warning("admin login locked | ip=%s", ip)
         raise HTTPException(429, "Too many failed attempts. Please wait a few minutes and try again.")
     # Both comparisons always run (& not 'and'), so a wrong username is not faster to reject.
     ok = _same(body.username, settings.admin_username or "") & _same(body.password, settings.admin_password or "")
     if not ok:
         _login_failures.hit(ip)
         _total_failures.hit("admin")
+        log.warning("admin login failed | ip=%s", ip)                  # never the password or the username tried
         raise HTTPException(401, "Incorrect admin username or password.")
+    log.info("admin login ok | ip=%s", ip)
     response.set_cookie(
         COOKIE_NAME, make_token(), max_age=TOKEN_TTL_S, path="/", httponly=True,
         samesite="strict", secure=settings.cookie_secure,

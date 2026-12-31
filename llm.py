@@ -25,7 +25,7 @@ from pricing import compute_cost
 
 log = logging.getLogger("alumnx.llm")
 
-# ---- proxy limits (from CLAUDE.md) ---------------------------------------------------------
+# ---- proxy limits (from the FDE Talent Hunt brief) -----------------------------------------
 MAX_OUTPUT_TOKENS = 4096          # proxy cap per reply
 MAX_REQUEST_BYTES = 190_000       # proxy cap is 200 KB; keep a safety margin
 EMBED_BATCH_SIZE = 100            # max texts per embedding call
