@@ -8,10 +8,16 @@ Built solo for the Alumnx AI Labs **FDE Talent Hunt** (29 Dec 2026 – 3 Jan 202
 
 | | |
 |---|---|
-| **Live app** | **https://alumnx-assistant-oriu.onrender.com** · admin dashboard at [`/admin`](https://alumnx-assistant-oriu.onrender.com/admin) (free hosting: the first visit after a quiet spell can take ~50 s to wake up) |
+| **Live app** | **https://alumnx-assistant-oriu.onrender.com** · admin dashboard at [`/admin`](https://alumnx-assistant-oriu.onrender.com/admin) (see the note below if the page is slow or shows an error) |
 | **Architecture** | [`architecture.png`](architecture.png) · full design rationale in [`Alumnx_FDE_Talent_Hunt_Design.pdf`](Alumnx_FDE_Talent_Hunt_Design.pdf) |
 | **Evaluation** | [`eval/results.md`](eval/results.md): **30 / 30** questions correct |
 | **Video** | _link added after recording_ |
+
+> **First visit: please wait, or refresh once.** The app runs on Render's **free plan**, which puts it to
+> sleep after 15 minutes without visitors. The next visit wakes it up, which takes **about 50 seconds**.
+> During that time the page may load slowly, or Render may show a **"502 Bad Gateway"** page. This page
+> comes from the hosting, not from the app. **Wait a few seconds and refresh the browser.** Once the app
+> is awake it answers at normal speed, and it stays awake while it is being used.
 
 **Contents:** [The problem](#1-the-problem) · [What it does](#2-what-it-does) · [How it works](#3-how-it-works) ·
 [Design decisions](#4-design-decisions-and-why) · [Evaluation](#5-evaluation) · [Security](#6-security) ·
