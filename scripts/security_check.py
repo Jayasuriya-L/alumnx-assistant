@@ -62,6 +62,10 @@ def main() -> int:
     protected = [("GET", "/api/auth/me"), ("GET", "/api/conversations"), ("GET", f"/api/conversations/{rid}"),
                  ("POST", "/api/chat"), ("POST", "/api/resume"), ("PUT", f"/api/messages/{rid}/feedback"),
                  ("GET", "/api/admin/summary"), ("GET", f"/api/admin/conversations/{rid}"), ("POST", "/api/admin/evaluate")]
+    me = anon.get("/api/admin/me")
+    admin_public = me.status_code == 200 and me.json().get("public") is True
+    if admin_public:                                     # ADMIN_PUBLIC=1 opens the dashboard on purpose
+        protected = [(m, path) for m, path in protected if not path.startswith("/api/admin/")]
     codes = {}
     for method, path in protected:
         body = {"text": "hi"} if path == "/api/chat" else ({"value": "happy"} if "feedback" in path else None)
@@ -103,13 +107,16 @@ def main() -> int:
     check("user B's conversation list does not show user A's chat",
           all(c["id"] != conv_id for c in b.get("/api/conversations").json()["conversations"]))
 
-    # ---------- 5. admin is a separate door ----------
-    check("a chat login cannot open the admin API", a.get("/api/admin/summary").status_code == 401)
-    forged = client()
-    forged.cookies.set("alumnx_admin", "9999999999.deadbeefdeadbeef.forgedsignature")
-    check("a forged admin cookie is rejected", forged.get("/api/admin/me").status_code == 401)
-    bad_admin = anon.post("/api/admin/login", json={"username": "admin", "password": "not-the-password"})
-    check("wrong admin password refused without detail", bad_admin.status_code in (401, 429), str(bad_admin.status_code))
+    # ---------- 5. admin is a separate door (unless ADMIN_PUBLIC=1 opened it on purpose) ----------
+    if admin_public:
+        print("  (admin dashboard is public by setting ADMIN_PUBLIC=1: admin login checks skipped)")
+    else:
+        check("a chat login cannot open the admin API", a.get("/api/admin/summary").status_code == 401)
+        forged = client()
+        forged.cookies.set("alumnx_admin", "9999999999.deadbeefdeadbeef.forgedsignature")
+        check("a forged admin cookie is rejected", forged.get("/api/admin/me").status_code == 401)
+        bad_admin = anon.post("/api/admin/login", json={"username": "admin", "password": "not-the-password"})
+        check("wrong admin password refused without detail", bad_admin.status_code in (401, 429), str(bad_admin.status_code))
 
     # ---------- 6. bad input never leaks internals ----------
     broken = a.post("/api/chat", content=b"{not json", headers={"content-type": "application/json"})

@@ -57,13 +57,16 @@ class Settings:
     admin_username: str | None = None
     admin_password: str | None = field(default=None, repr=False)
     session_secret: str | None = field(default=None, repr=False)   # signs the admin cookie; >= 32 random chars
+    # ADMIN_PUBLIC=1 opens the dashboard to anyone, with no admin login (asked for by the hackathon organisers).
+    # The login code stays in place: set ADMIN_PUBLIC=0 to require the admin password again.
+    admin_public: bool = False
     chat_model: str = CHAT_MODEL
     embed_model: str = EMBED_MODEL
     embed_dim: int = EMBED_DIM
 
     @property
     def admin_enabled(self) -> bool:
-        return bool(self.admin_username and self.admin_password and self.session_secret)
+        return self.admin_public or bool(self.admin_username and self.admin_password and self.session_secret)
 
     def require_database_url(self) -> str:
         """Return the DB URL or explain exactly what is missing (only some scripts need the DB)."""
@@ -110,4 +113,5 @@ def get_settings() -> Settings:
         admin_username=_first_set("ADMIN_USERNAME"),
         admin_password=_first_set("ADMIN_PASSWORD"),
         session_secret=_first_set("SESSION_SECRET"),
+        admin_public=(_first_set("ADMIN_PUBLIC") or "").lower() in {"1", "true", "yes"},
     )

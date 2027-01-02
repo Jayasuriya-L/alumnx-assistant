@@ -56,6 +56,8 @@ async def lifespan(app: FastAPI):
     spent = db.connect_llm_logging()             # log every Gemini call to the DB; load spend so far
     log.info("started | logged spend Rs %.4f of cap Rs %.2f | daily limit %d msgs/user",
              spent, settings.budget_cap_inr, settings.daily_message_limit)
+    if settings.admin_public:
+        log.warning("ADMIN_PUBLIC=1: the admin dashboard is open to anyone, without a login")
     yield
 
 

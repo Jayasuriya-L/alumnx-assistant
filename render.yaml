@@ -27,6 +27,8 @@ services:
         value: "3.10.11"           # the exact version the app was built and tested with
       - key: COOKIE_SECURE         # Render serves https: the login cookies must be https-only
         value: "1"
+      - key: ADMIN_PUBLIC          # the organisers asked for open access: dashboard without a login
+        value: "1"                 # set to "0" (Render > Environment) to require the admin password again
       # --- secrets: set these in Render's dashboard, never commit values here ---
       - key: GEMINI_FDE_TALENT_HUNT_KEY
         sync: false

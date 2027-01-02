@@ -61,7 +61,7 @@ The constraints that shaped the design:
 - **Feedback and cost.** 😊 😐 🙁 buttons sit under every reply, and the ⓘ button shows the tokens and the
   cost of each answer, step by step.
 
-**For the Alumnx team** (the dashboard at `/admin`, behind its own login):
+**For the Alumnx team** (the dashboard at `/admin`; open without a login on the live demo, as the organisers asked):
 
 - Totals: conversations, queries, tokens and cost, for the last 7 days, the last 30 days or all time.
 - **Question types**: what people ask about (programs, admission, jobs, careers, other).
@@ -235,7 +235,7 @@ All 22 pass.
 | **Passwords** | Salted scrypt hashes (16 MiB of memory per hash). Common passwords and passwords containing the username are refused. |
 | **Sessions** | Random 256-bit tokens; the database stores only their SHA-256 hash. Cookie is HttpOnly, SameSite and Secure on https; sessions expire after 7 days and logout ends them on the server. |
 | **Login** | Wrong password and unknown user get the same message and take the same time, so usernames cannot be discovered. Guessing is limited per IP *and* per account (and in total for the admin), so faking an IP address does not help. Sign-ups are limited too. |
-| **Access control** | Every API route needs a login; a user can only read, write to or rate their own conversations (anything else answers 404). The admin dashboard has its own login and signed cookie (SameSite=Strict, 4-hour expiry); a chat login cannot open it. |
+| **Access control** | Every API route needs a login; a user can only read, write to or rate their own conversations (anything else answers 404). The admin dashboard has its own login and signed cookie (SameSite=Strict, 4-hour expiry); a chat login cannot open it. **On the live demo the dashboard is open without a login**, because the organisers asked for open access: one setting (`ADMIN_PUBLIC=1`) does this, and setting it to `0` brings the admin login back with no code change. |
 | **Jobs MCP** | An allow-list in code permits only the two search tools: the agent can never call `post_job`. |
 | **Resumes** | Read in memory, never written to disk, file bytes discarded after reading; only the skills profile is kept, with name, e-mail and phone removed. |
 | **Input & output** | Request size checked before reading; text length and file type, signature, size and pages validated before any AI call; errors return a short message, never a stack trace. User text is treated as data in every prompt and shown as plain text in the page (no `innerHTML`), so a crafted message cannot inject HTML or pull out the system prompt (tested in the evaluation). |
@@ -327,6 +327,7 @@ copy .env.example .env
 | `BUDGET_CAP_INR` | Spend cap in rupees (default 45) |
 | `DAILY_MESSAGE_LIMIT` / `RESUME_DAILY_LIMIT` | Per-user daily limits (defaults 40 and 5) |
 | `COOKIE_SECURE` | Leave empty locally; set `1` on the https deployment |
+| `ADMIN_PUBLIC` | `1` opens the dashboard without an admin login (used on the live demo); empty or `0` requires the admin password |
 
 Generate a strong admin password and session secret:
 ```bash
@@ -356,7 +357,7 @@ uvicorn main:app --reload --port 8000
 Wait for `Application startup complete.`, then open:
 
 - **Chat:** http://localhost:8000 (click *Create account*)
-- **Admin dashboard:** http://localhost:8000/admin (sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`)
+- **Admin dashboard:** http://localhost:8000/admin (sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`, or set `ADMIN_PUBLIC=1` to open it without a login)
 
 Stop the server with **Ctrl + C**.
 

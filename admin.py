@@ -4,7 +4,9 @@ Admin login design (kept deliberately small):
   * credentials come from the environment (ADMIN_USERNAME / ADMIN_PASSWORD), never from code;
   * a correct login sets a signed cookie (HMAC-SHA256 with SESSION_SECRET) that expires in 4 hours;
   * the cookie has its own name, so a chat session can never open the dashboard, and the reverse;
-  * if the three settings are missing the whole dashboard is switched off (404).
+  * if the three settings are missing the whole dashboard is switched off (404);
+  * ADMIN_PUBLIC=1 opens the dashboard to anyone without a login (the hackathon organisers asked for open
+    access). Nothing else changes, and ADMIN_PUBLIC=0 brings the login back.
 """
 from __future__ import annotations
 
@@ -73,8 +75,11 @@ def verify_token(token: str | None) -> str | None:
 
 def require_admin(request: Request) -> str:
     """Dependency for every admin endpoint."""
-    if not get_settings().admin_enabled:
+    settings = get_settings()
+    if not settings.admin_enabled:
         raise HTTPException(404, "Not found.")
+    if settings.admin_public:                            # open access: no admin cookie needed
+        return "public"
     nonce = verify_token(request.cookies.get(COOKIE_NAME))
     if nonce is None:
         raise HTTPException(401, "Please log in as admin.")
@@ -125,7 +130,8 @@ def admin_logout(request: Request, response: Response) -> dict[str, bool]:
 
 @router.get("/me")
 def admin_me(_: str = Depends(require_admin)) -> dict[str, bool]:
-    return {"admin": True}
+    # "public" tells the page to skip the login screen and hide the Log out button.
+    return {"admin": True, "public": get_settings().admin_public}
 
 
 # ---------------------------------------------------------------------------------------------

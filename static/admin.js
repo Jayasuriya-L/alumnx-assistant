@@ -478,7 +478,8 @@
 
   (async function init() {
     try {
-      await api("/api/admin/me");
+      const me = await api("/api/admin/me");
+      if (me && me.public) $("logout").classList.add("hidden");   // open access: nothing to log out of
       showDash();
     } catch (err) {
       if (err.status === 404) $("disabled").classList.remove("hidden"); else showLogin();
